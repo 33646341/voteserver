@@ -1,0 +1,8 @@
+.tools/
+.gocache/
+.gomodcache/
+.gopath/
+.kube/
+*.test
+*.out
+coverage.html

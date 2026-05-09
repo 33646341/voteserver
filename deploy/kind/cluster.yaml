@@ -1,0 +1,10 @@
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: voteserver
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      # 将宿主机 :8080 映射到集群内的 NodePort 30080。
+      - containerPort: 30080
+        hostPort: 8080
+        protocol: TCP

@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="utf-8">
+  <title>技术分享会主题投票</title>
+  <style>
+    body {
+      font-family: -apple-system, "Segoe UI", "PingFang SC", sans-serif;
+      max-width: 720px;
+      margin: 40px auto;
+      padding: 0 16px;
+      color: #222;
+    }
+
+    h1 {
+      font-size: 22px;
+    }
+
+    .uid {
+      color: #888;
+      font-size: 12px;
+    }
+
+    .topic {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      border: 1px solid #e3e3e3;
+      border-radius: 8px;
+      margin: 10px 0;
+    }
+
+    .topic .name {
+      font-size: 16px;
+    }
+
+    .topic .count {
+      font-variant-numeric: tabular-nums;
+      color: #0a66c2;
+      font-weight: 600;
+      min-width: 42px;
+      text-align: right;
+      margin-right: 14px;
+    }
+
+    .btns button {
+      margin-left: 6px;
+      padding: 6px 12px;
+      border: 1px solid #ccc;
+      background: #fafafa;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .btns button.voted {
+      background: #0a66c2;
+      color: white;
+      border-color: #0a66c2;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #333;
+      color: white;
+      padding: 8px 14px;
+      border-radius: 4px;
+      opacity: 0;
+      transition: opacity .2s;
+    }
+
+    .toast.show {
+      opacity: .92;
+    }
+  </style>
+</head>
+
+<body>
+  <h1>下次技术分享会，你想听哪个？</h1>
+  <p class="uid">你的临时用户 ID：<span id="uid"></span></p>
+  <div id="list"></div>
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const TOPICS = [
+      { id: "go", name: "Go 并发模型与调度器" },
+      { id: "k8s", name: "Kubernetes Operator 实战" },
+      { id: "ebpf", name: "eBPF 与云原生可观测性" },
+    ];
+
+    // 每个浏览器持久化的用户 ID，无登录
+    function uid() {
+      let v = localStorage.getItem("voter_uid");
+      if (!v) {
+        const rand = (crypto && crypto.randomUUID)
+          ? crypto.randomUUID()
+          : Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+        v = "u-" + rand;
+        localStorage.setItem("voter_uid", v);
+      }
+      return v;
+    }
+    document.getElementById("uid").textContent = uid();
+
+    // 浏览器侧记录当前用户已投票的主题集合
+    function votedSet() {
+      return new Set(JSON.parse(localStorage.getItem("voted") || "[]"));
+    }
+    function setVoted(s) {
+      localStorage.setItem("voted", JSON.stringify([...s]));
+    }
+
+    function toast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg; t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 1400);
+    }
+
+    function render(counts) {
+      const voted = votedSet();
+      const list = document.getElementById("list");
+      list.innerHTML = "";
+      for (const t of TOPICS) {
+        const row = document.createElement("div");
+        row.className = "topic";
+        const isVoted = voted.has(t.id);
+        row.innerHTML = `
+      <span class="name">${t.name}</span>
+      <span>
+        <span class="count" id="c-${t.id}">${counts[t.id] ?? 0}</span>
+        <span class="btns">
+          <button data-topic="${t.id}" data-act="vote"   class="${isVoted ? 'voted' : ''}">投票</button>
+          <button data-topic="${t.id}" data-act="unvote">撤销</button>
+        </span>
+      </span>`;
+        list.appendChild(row);
+      }
+    }
+
+    async function refresh() {
+      try {
+        const r = await fetch("/api/results");
+        const counts = await r.json();
+        render(counts);
+      } catch (e) { }
+    }
+
+    document.addEventListener("click", async (e) => {
+      const b = e.target.closest("button[data-topic]");
+      if (!b) return;
+      const topic = b.dataset.topic, act = b.dataset.act;
+      b.disabled = true;
+      try {
+        const r = await fetch("/api/" + act, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-User-ID": uid() },
+          body: JSON.stringify({ topic }),
+        });
+        const j = await r.json();
+        if (!r.ok) { toast("失败：" + (j.error || r.status)); return; }
+        const v = votedSet();
+        if (act === "vote") v.add(topic);
+        if (act === "unvote") v.delete(topic);
+        setVoted(v);
+        toast(j.applied ? (act === "vote" ? "已投票" : "已撤销") : "无变化（已是该状态）");
+        await refresh();
+      } catch (err) { toast("网络错误"); }
+      finally { b.disabled = false; }
+    });
+
+    refresh();
+    setInterval(refresh, 2000);
+  </script>
+</body>
+
+</html>

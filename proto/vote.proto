@@ -1,0 +1,28 @@
+syntax = "proto3";
+
+package vote.v1;
+
+option go_package = "github.com/33646341/voteserver/proto;votepb";
+
+service VoteService {
+  rpc Vote (VoteRequest) returns (VoteReply);
+  rpc Unvote (VoteRequest) returns (VoteReply);
+  rpc GetResults (Empty) returns (ResultsReply);
+}
+
+message VoteRequest {
+  string user_id = 1;
+  string topic   = 2;
+}
+
+message VoteReply {
+  // applied = true  ：状态已变更
+  // applied = false ：幂等，空操作
+  bool applied = 1;
+}
+
+message Empty {}
+
+message ResultsReply {
+  map<string, int64> counts = 1;
+}

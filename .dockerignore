@@ -1,0 +1,10 @@
+.tools/
+.gocache/
+.gomodcache/
+.gopath/
+.kube/
+*.test
+*.out
+docs/
+test/
+.git/

@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grpcserver
+spec:
+  replicas: 3
+  selector: { matchLabels: { app: grpcserver } }
+  template:
+    metadata:
+      labels: { app: grpcserver }
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9090"
+    spec:
+      containers:
+        - name: grpcserver
+          image: voteserver/grpcserver:dev
+          imagePullPolicy: IfNotPresent
+          env:
+            - { name: REDIS_ADDR, value: "redis:6379" }
+            - { name: GRPC_ADDR,  value: ":50051" }
+            - { name: METRICS_ADDR, value: ":9090" }
+          ports:
+            - { containerPort: 50051, name: grpc }
+            - { containerPort: 9090, name: metrics }
+          readinessProbe:
+            tcpSocket: { port: 50051 }
+            periodSeconds: 2
+          livenessProbe:
+            httpGet: { path: /healthz, port: 9090 }
+            periodSeconds: 5
+---
+# 负载均衡
+apiVersion: v1
+kind: Service
+metadata:
+  name: grpcserver
+spec:
+  clusterIP: None
+  selector: { app: grpcserver }
+  ports:
+    - { name: grpc,    port: 50051, targetPort: 50051 }
+    - { name: metrics, port: 9090,  targetPort: 9090 }

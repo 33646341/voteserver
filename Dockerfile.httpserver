@@ -1,0 +1,17 @@
+# syntax=docker/dockerfile:1.6
+FROM golang:1.22-alpine AS build
+WORKDIR /src
+ENV GOPROXY=https://goproxy.cn,direct CGO_ENABLED=0
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+RUN go build -ldflags="-s -w" -o /out/httpserver ./cmd/httpserver
+
+FROM alpine:3.20
+RUN adduser -D -u 10001 app
+COPY --from=build /out/httpserver /httpserver
+COPY --from=build /src/web /web
+EXPOSE 8080
+USER app
+ENV WEB_DIR=/web
+ENTRYPOINT ["/httpserver"]
