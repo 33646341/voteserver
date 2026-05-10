@@ -80,8 +80,8 @@ type VoteReply struct {
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	// applied = true  : state changed (a new vote / a real revoke).
-	// applied = false : idempotent no-op (already voted / not voted yet).
+	// applied = true  ：状态已变更
+	// applied = false ：幂等，空操作
 	Applied bool `protobuf:"varint,1,opt,name=applied,proto3" json:"applied,omitempty"`
 }
 

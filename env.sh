@@ -7,8 +7,11 @@ export GOROOT="$PROJECT_ROOT/.tools/go"
 export GOPATH="$PROJECT_ROOT/.gopath"
 export GOCACHE="$PROJECT_ROOT/.gocache"
 export GOMODCACHE="$PROJECT_ROOT/.gomodcache"
-# export GOPROXY="https://goproxy.cn,direct"
-unset GOPROXY
+export GOPROXY="https://goproxy.cn,direct"
+# unset GOPROXY
+# unset HTTPS_PROXY
+# unset HTTP_PROXY
+
 export GOSUMDB="sum.golang.google.cn"
 export GOBIN="$PROJECT_ROOT/.tools/bin"
 
